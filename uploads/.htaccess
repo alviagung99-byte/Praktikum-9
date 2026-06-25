@@ -1,0 +1,6 @@
+Option -Indexes
+
+<FileMatch "\.(jpg|jpeg|png|gif)$">
+    Order Allow, Deny
+    Allow from all
+</FileMatch>

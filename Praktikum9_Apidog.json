@@ -1,0 +1,749 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "Praktikum 9 - CI3 REST API",
+    "description": "REST API untuk Praktikum 9: CodeIgniter 3 + HMVC + JWT Authentication",
+    "version": "1.0.0",
+    "contact": {
+      "name": "Praktikum 9"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost/ci3_praktikum9",
+      "description": "Local Development Server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Endpoints untuk register, login, dan manajemen user"
+    },
+    {
+      "name": "Posts - Public",
+      "description": "Endpoints publik (tidak perlu token)"
+    },
+    {
+      "name": "Posts - Auth Required",
+      "description": "Endpoints yang memerlukan JWT token"
+    }
+  ],
+  "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register user baru",
+        "description": "Membuat akun user baru dan mendapatkan JWT token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              },
+              "examples": {
+                "RegisterExample": {
+                  "summary": "Contoh Register",
+                  "value": {
+                    "name": "Test User",
+                    "email": "test@example.com",
+                    "password": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "User berhasil didaftarkan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                },
+                "example": {
+                  "status": true,
+                  "message": "User registered successfully",
+                  "data": {
+                    "id": 3,
+                    "name": "Test User",
+                    "email": "test@example.com",
+                    "created_at": "2024-01-15 10:00:00"
+                  },
+                  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
+                  "token_type": "Bearer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Name, email, and password are required"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email sudah terdaftar",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Email already registered"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Login dan dapatkan JWT token",
+        "description": "Login dengan email dan password untuk mendapatkan access token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              },
+              "examples": {
+                "AdminLogin": {
+                  "summary": "Login sebagai Admin",
+                  "value": {
+                    "email": "admin@example.com",
+                    "password": "123456"
+                  }
+                },
+                "UserLogin": {
+                  "summary": "Login sebagai User",
+                  "value": {
+                    "email": "user@example.com",
+                    "password": "123456"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login berhasil",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                },
+                "example": {
+                  "status": true,
+                  "message": "Login successful",
+                  "data": {
+                    "id": 1,
+                    "name": "Admin User",
+                    "email": "admin@example.com"
+                  },
+                  "access_token": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpZCI6MSwibmFtZSI6IkFkbWluIFVzZXIiLCJlbWFpbCI6ImFkbWluQGV4YW1wbGUuY29tIiwiaWF0IjoxNzA1MzA1NjAwLCJleHAiOjE3MDU5MTA0MDB9.SIGNATURE",
+                  "token_type": "Bearer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Field wajib kosong",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Email and password are required"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kredensial salah",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Invalid credentials"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get info user yang sedang login",
+        "description": "Mendapatkan informasi user berdasarkan JWT token yang dikirim",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Data user berhasil diambil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": "User retrieved successfully",
+                  "data": {
+                    "id": 1,
+                    "name": "Admin User",
+                    "email": "admin@example.com",
+                    "created_at": "2024-01-01 00:00:00",
+                    "updated_at": "2024-01-01 00:00:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak valid atau tidak ada",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "No token provided"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Logout user",
+        "description": "Logout dari sistem (token tidak di-blacklist karena stateless)",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Logout berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": "Logout successful"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada atau tidak valid",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "No token provided"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/post": {
+      "get": {
+        "tags": ["Posts - Public"],
+        "summary": "Get semua posts",
+        "description": "Mengambil daftar semua posts dengan pagination. Tidak perlu token.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Nomor halaman",
+            "schema": {
+              "type": "integer",
+              "default": 1,
+              "example": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Jumlah data per halaman (max 100)",
+            "schema": {
+              "type": "integer",
+              "default": 10,
+              "example": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Daftar posts berhasil diambil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": "Posts retrieved successfully",
+                  "data": [
+                    {
+                      "id": 1,
+                      "title": "Pengenalan CodeIgniter 3",
+                      "author": "John Doe",
+                      "article": "CodeIgniter 3 adalah framework PHP...",
+                      "image": null,
+                      "image_url": null,
+                      "created_at": "2024-01-01 10:00:00",
+                      "updated_at": "2024-01-01 10:00:00"
+                    },
+                    {
+                      "id": 2,
+                      "title": "HMVC di CodeIgniter 3",
+                      "author": "Jane Smith",
+                      "article": "HMVC adalah ekstensi dari pola MVC...",
+                      "image": null,
+                      "image_url": null,
+                      "created_at": "2024-01-01 10:00:00",
+                      "updated_at": "2024-01-01 10:00:00"
+                    }
+                  ],
+                  "pagination": {
+                    "total": 5,
+                    "per_page": 10,
+                    "current_page": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Posts - Auth Required"],
+        "summary": "Buat post baru",
+        "description": "Membuat post baru. Memerlukan JWT token. Bisa dengan JSON atau form-data (jika ada gambar).",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePostRequest"
+              },
+              "examples": {
+                "CreatePostJSON": {
+                  "summary": "Buat post tanpa gambar (JSON)",
+                  "value": {
+                    "title": "Post Baru dari API",
+                    "author": "API User",
+                    "article": "Ini adalah artikel yang dibuat melalui REST API."
+                  }
+                }
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePostFormData"
+              },
+              "examples": {
+                "CreatePostWithImage": {
+                  "summary": "Buat post dengan gambar (form-data)"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Post berhasil dibuat",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": "Post created successfully",
+                  "data": {
+                    "id": 6,
+                    "title": "Post Baru dari API",
+                    "author": "API User",
+                    "article": "Ini adalah artikel...",
+                    "image": null,
+                    "image_url": null,
+                    "created_at": "2024-01-15 11:00:00",
+                    "updated_at": "2024-01-15 11:00:00"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Validasi gagal",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Title and article are required"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Token tidak ada atau tidak valid",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Unauthorized: No token provided"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/post/{id}": {
+      "get": {
+        "tags": ["Posts - Public"],
+        "summary": "Get post by ID",
+        "description": "Mengambil detail satu post berdasarkan ID. Tidak perlu token.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID post",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Post berhasil ditemukan",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": "Post retrieved successfully",
+                  "data": {
+                    "id": 1,
+                    "title": "Pengenalan CodeIgniter 3",
+                    "author": "John Doe",
+                    "article": "Konten artikel lengkap...",
+                    "image": null,
+                    "image_url": null,
+                    "created_at": "2024-01-01 10:00:00",
+                    "updated_at": "2024-01-01 10:00:00"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post tidak ditemukan",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Post not found"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Posts - Auth Required"],
+        "summary": "Update post",
+        "description": "Mengupdate post yang sudah ada. Memerlukan JWT token.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID post yang akan diupdate",
+            "schema": {
+              "type": "integer",
+              "example": 6
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePostRequest"
+              },
+              "examples": {
+                "UpdatePostJSON": {
+                  "summary": "Update post tanpa ganti gambar",
+                  "value": {
+                    "title": "Post Updated via API",
+                    "author": "Updated Author",
+                    "article": "Artikel yang sudah diupdate melalui REST API."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Post berhasil diupdate",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": "Post updated successfully",
+                  "data": {
+                    "id": 6,
+                    "title": "Post Updated via API",
+                    "author": "Updated Author",
+                    "article": "Artikel yang sudah diupdate...",
+                    "image": null,
+                    "image_url": null,
+                    "created_at": "2024-01-15 11:00:00",
+                    "updated_at": "2024-01-15 12:00:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Unauthorized: No token provided"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post tidak ditemukan",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Post not found"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Posts - Auth Required"],
+        "summary": "Delete post",
+        "description": "Menghapus post beserta gambarnya. Memerlukan JWT token.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID post yang akan dihapus",
+            "schema": {
+              "type": "integer",
+              "example": 6
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Post berhasil dihapus",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": true,
+                  "message": "Post deleted successfully"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Unauthorized: No token provided"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post tidak ditemukan",
+            "content": {
+              "application/json": {
+                "example": {
+                  "status": false,
+                  "message": "Post not found"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Masukkan JWT token yang didapat dari endpoint Login"
+      }
+    },
+    "schemas": {
+      "RegisterRequest": {
+        "type": "object",
+        "required": ["name", "email", "password"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nama user",
+            "example": "John Doe"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "Email user (harus unik)",
+            "example": "john@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6,
+            "description": "Password minimal 6 karakter",
+            "example": "123456"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": ["email", "password"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "admin@example.com"
+          },
+          "password": {
+            "type": "string",
+            "example": "123456"
+          }
+        }
+      },
+      "AuthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object"
+          },
+          "access_token": {
+            "type": "string",
+            "description": "JWT Token - gunakan di header Authorization: Bearer {token}"
+          },
+          "token_type": {
+            "type": "string",
+            "example": "Bearer"
+          }
+        }
+      },
+      "CreatePostRequest": {
+        "type": "object",
+        "required": ["title", "author", "article"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Judul post",
+            "example": "Post Baru dari API"
+          },
+          "author": {
+            "type": "string",
+            "description": "Nama penulis",
+            "example": "John Doe"
+          },
+          "article": {
+            "type": "string",
+            "description": "Konten artikel",
+            "example": "Ini adalah konten artikel lengkap..."
+          }
+        }
+      },
+      "CreatePostFormData": {
+        "type": "object",
+        "required": ["title", "author", "article"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Post dengan Gambar"
+          },
+          "author": {
+            "type": "string",
+            "example": "John Doe"
+          },
+          "article": {
+            "type": "string",
+            "example": "Konten artikel..."
+          },
+          "image": {
+            "type": "string",
+            "format": "binary",
+            "description": "File gambar (jpg, jpeg, png, gif, max 2MB)"
+          }
+        }
+      },
+      "UpdatePostRequest": {
+        "type": "object",
+        "required": ["title", "author", "article"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Judul Updated"
+          },
+          "author": {
+            "type": "string",
+            "example": "Updated Author"
+          },
+          "article": {
+            "type": "string",
+            "example": "Artikel yang sudah diupdate..."
+          }
+        }
+      }
+    }
+  }
+}
